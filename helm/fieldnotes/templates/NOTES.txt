@@ -1,0 +1,4 @@
+Fieldnotes is installed in namespace {{ .Release.Namespace }}.
+{{- if .Values.ingress.enabled }}
+Open http://{{ .Values.ingress.host }}:8082 from Windows using the VirtualBox NAT rule.
+{{- end }}

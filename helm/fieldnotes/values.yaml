@@ -1,0 +1,34 @@
+frontend:
+  replicaCount: 3
+  image:
+    repository: nourshourbaji/fieldnotes
+    tag: frontend-1.0
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+
+backend:
+  replicaCount: 1
+  image:
+    repository: nourshourbaji/fieldnotes
+    tag: backend-1.0
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5000
+
+postgres:
+  image: postgres:17
+  database: fieldnotes
+  user: fieldnotes
+  storageClass: local-path
+  storageSize: 1Gi
+
+ingress:
+  enabled: true
+  className: traefik
+  host: fieldnotes-helm.localhost
+
+config:
+  corsOrigin: "http://fieldnotes-helm.localhost:8082"
