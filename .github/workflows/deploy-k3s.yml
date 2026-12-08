@@ -27,6 +27,8 @@ jobs:
         run: helm lint ./helm/fieldnotes
 
       - name: Deploy to K3s
+        env:
+          GODEBUG: "http2client=0"
         run: |
           export KUBECONFIG="$HOME/.kube/fieldnotes-runner.yaml"
           helm upgrade --install fieldnotes ./helm/fieldnotes \
