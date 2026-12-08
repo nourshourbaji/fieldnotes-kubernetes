@@ -36,7 +36,22 @@ jobs:
             --wait --timeout 5m
 
       - name: Verify the release
+        env:
+          GODEBUG: "http2client=0"
         run: |
           export KUBECONFIG="$HOME/.kube/fieldnotes-runner.yaml"
-          helm status fieldnotes --namespace fieldnotes-helm
-          k3s kubectl --namespace fieldnotes-helm get deployments,pvc,ingress
+
+          for attempt in 1 2 3; do
+            if helm status fieldnotes --namespace fieldnotes-helm &&
+               k3s kubectl -n fieldnotes-helm --request-timeout=30s rollout status deployment/postgres --timeout=25s &&
+               k3s kubectl -n fieldnotes-helm --request-timeout=30s rollout status deployment/backend --timeout=25s &&
+               k3s kubectl -n fieldnotes-helm --request-timeout=30s rollout status deployment/frontend --timeout=25s &&
+               k3s kubectl -n fieldnotes-helm --request-timeout=30s get deployments,pvc,ingress; then
+              exit 0
+            fi
+
+            echo "Verification attempt $attempt failed."
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+
+          exit 1
