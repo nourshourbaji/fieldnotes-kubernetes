@@ -1,0 +1,40 @@
+name: Deploy Fieldnotes to K3s
+
+on:
+  push:
+    branches:
+      - feature/helm-deploy
+    paths:
+      - "helm/fieldnotes/**"
+      - ".github/workflows/deploy-k3s.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fieldnotes-k3s-deploy
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64, fieldnotes-k3s]
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out Fieldnotes
+        uses: actions/checkout@v4
+
+      - name: Validate Helm chart
+        run: helm lint ./helm/fieldnotes
+
+      - name: Deploy to K3s
+        run: |
+          export KUBECONFIG="$HOME/.kube/fieldnotes-runner.yaml"
+          helm upgrade --install fieldnotes ./helm/fieldnotes \
+            --namespace fieldnotes-helm \
+            --wait --timeout 5m
+
+      - name: Verify the release
+        run: |
+          export KUBECONFIG="$HOME/.kube/fieldnotes-runner.yaml"
+          helm status fieldnotes --namespace fieldnotes-helm
+          k3s kubectl --namespace fieldnotes-helm get deployments,pvc,ingress
